@@ -1,5 +1,11 @@
 # @litehex/node-vault
 
+## 1.1.8
+
+### Patch Changes
+
+- 7677a06: fix: stop the response schema from growing on every call, which ended in a stack overflow
+
 ## 1.1.7
 
 ### Patch Changes
