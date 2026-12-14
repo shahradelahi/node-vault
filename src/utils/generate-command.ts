@@ -17,6 +17,16 @@ export function generateCommand<Schema extends RequestSchema, RawResponse extend
   init: CommandInit<Schema, RawResponse>,
   raw: boolean = false
 ) {
+  const { schema } = init;
+
+  // Vault may answer with an error body instead of the expected response
+  const strictResponse = z.union([
+    schema?.response ?? z.any(),
+    z.object({
+      errors: z.array(z.string())
+    })
+  ]);
+
   return async (
     args?: Infer<Schema['path']> &
       Infer<Schema['searchParams']> &
@@ -26,18 +36,8 @@ export function generateCommand<Schema extends RequestSchema, RawResponse extend
   ): Promise<
     SafeReturn<RawResponse extends true ? Response : Infer<Schema['response']>, VaultError>
   > => {
-    const { method = 'GET', path, client, schema } = init;
+    const { method = 'GET', path, client } = init;
     const { strictSchema = true, ...opts } = options;
-
-    // Update schema.response to include error format
-    if (strictSchema) {
-      schema.response = z.union([
-        schema.response ?? z.any(),
-        z.object({
-          errors: z.array(z.string())
-        })
-      ]);
-    }
 
     const requestInit = {
       method,
@@ -72,7 +72,7 @@ export function generateCommand<Schema extends RequestSchema, RawResponse extend
         ...(opts.headers || {})
       }),
 
-      schema: strictSchema ? schema : z.any()
+      schema: strictSchema ? { ...schema, response: strictResponse } : z.any()
     } as ZodRequestInit<any, any>;
 
     const { url: _url, input } = generateRequest(
@@ -114,7 +114,7 @@ export function generateCommand<Schema extends RequestSchema, RawResponse extend
       const hasJsonContentType =
         headers.has('content-type') && headers.get('content-type') === 'application/json';
 
-      if (!strictSchema || !schema.response || schema.response instanceof z.ZodAny) {
+      if (!strictSchema) {
         if (hasJsonContentType) {
           return resolve(response, await response.json());
         }
@@ -124,7 +124,7 @@ export function generateCommand<Schema extends RequestSchema, RawResponse extend
 
       // From here it might throw a schema validation error
       try {
-        const zr = new ZodResponse(response, schema.response as any);
+        const zr = new ZodResponse(response, strictResponse as any);
 
         if (hasJsonContentType) {
           return resolve(response, await zr.json());
