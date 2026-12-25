@@ -96,7 +96,7 @@ export class Aws extends ApiSector {
    */
   get lease() {
     return generateCommand({
-      method: 'POST',
+      method: 'GET',
       path: '/aws/config/lease',
       client: this.client,
       schema: {
@@ -113,11 +113,13 @@ export class Aws extends ApiSector {
   get role() {
     return generateCommand({
       method: 'POST',
-      path: '/aws/config/role',
+      path: '/aws/roles/{{name}}',
       client: this.client,
       schema: {
+        path: z.object({
+          name: z.string()
+        }),
         body: z.object({
-          name: z.string(),
           credential_type: z.string(),
           role_arns: z.array(z.string()).optional(),
           policy_arns: z.array(z.string()).optional(),
