@@ -1,5 +1,11 @@
 # @litehex/node-vault
 
+## 1.1.9
+
+### Patch Changes
+
+- 6c8c6e2: fix: `aws.role()` now writes to `/aws/roles/:name`, and `aws.lease()` reads with `GET`
+
 ## 1.1.8
 
 ### Patch Changes
